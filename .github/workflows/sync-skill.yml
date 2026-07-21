@@ -5,8 +5,6 @@ on:
     branches: [main]
     paths:
       - skills/caveman/SKILL.md
-      - skills/cavecrew/SKILL.md
-      - agents/cavecrew-*.md
       - skills/caveman-compress/SKILL.md
       - skills/caveman-compress/scripts/**
 
@@ -43,14 +41,6 @@ jobs:
           cp -r skills/caveman-compress/scripts plugins/caveman/skills/caveman-compress/scripts
           rm -rf plugins/caveman/skills/caveman-compress/scripts/__pycache__
 
-      - name: Sync cavecrew skill + agents to plugin
-        run: |
-          mkdir -p plugins/caveman/skills/cavecrew plugins/caveman/agents
-          cp skills/cavecrew/SKILL.md plugins/caveman/skills/cavecrew/SKILL.md
-          cp agents/cavecrew-investigator.md plugins/caveman/agents/cavecrew-investigator.md
-          cp agents/cavecrew-builder.md plugins/caveman/agents/cavecrew-builder.md
-          cp agents/cavecrew-reviewer.md plugins/caveman/agents/cavecrew-reviewer.md
-
       - name: Rebuild caveman.skill ZIP
         run: mkdir -p dist && cd skills && zip -r ../dist/caveman.skill caveman/
 
@@ -60,10 +50,6 @@ jobs:
             skills/caveman-compress/ \
             plugins/caveman/skills/caveman-compress/ \
             plugins/caveman/skills/caveman/SKILL.md \
-            plugins/caveman/skills/cavecrew/SKILL.md \
-            plugins/caveman/agents/cavecrew-investigator.md \
-            plugins/caveman/agents/cavecrew-builder.md \
-            plugins/caveman/agents/cavecrew-reviewer.md \
             dist/caveman.skill
           git diff --staged --quiet && exit 0
           git commit -m "chore: sync SKILL.md copies [skip ci]"

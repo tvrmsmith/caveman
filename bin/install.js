@@ -24,7 +24,6 @@ const crypto = require('crypto');
 
 const SETTINGS = require('./lib/settings');
 const OPENCLAW = require('./lib/openclaw');
-const { stripOpencodeAgentTools } = require('./lib/opencode-agent');
 
 const REPO = 'JuliusBrussee/caveman';
 // Pin remote fetches to an immutable release tag, not the moving `main`
@@ -49,7 +48,6 @@ const HOOK_FILES = [
   'caveman-stats.js',
   'caveman-statusline.sh',
   'caveman-statusline.ps1',
-  'cavecrew-model-overrides.js',
 ];
 
 // ── Argv ───────────────────────────────────────────────────────────────────
@@ -594,7 +592,7 @@ function installViaSkills(ctx, prov) {
 
 // ── hermes native install ──────────────────────────────────────────────────
 // Drops the caveman skills into ~/.hermes/skills/productivity/ (or HERMES_HOME if set).
-const HERMES_SKILL_DIRS = ['caveman', 'caveman-commit', 'caveman-review', 'caveman-help', 'caveman-stats', 'caveman-compress', 'cavecrew'];
+const HERMES_SKILL_DIRS = ['caveman', 'caveman-commit', 'caveman-review', 'caveman-help', 'caveman-stats', 'caveman-compress'];
 
 function hermesConfigDir() {
   // Hermes uses ~/.hermes by default, or HERMES_HOME env var.
@@ -655,8 +653,7 @@ function installHermes(ctx) {
 // opencode.json with a "plugin" array entry. Mirrors the Claude Code hook
 // architecture as closely as opencode allows — only the statusline is missing
 // (opencode's TUI exposes no plugin-writable badge).
-const OPENCODE_SKILL_DIRS  = ['caveman', 'caveman-commit', 'caveman-review', 'caveman-help', 'caveman-stats', 'caveman-compress', 'cavecrew'];
-const OPENCODE_AGENT_FILES = ['cavecrew-investigator.md', 'cavecrew-builder.md', 'cavecrew-reviewer.md'];
+const OPENCODE_SKILL_DIRS  = ['caveman', 'caveman-commit', 'caveman-review', 'caveman-help', 'caveman-stats', 'caveman-compress'];
 const OPENCODE_COMMAND_FILES = ['caveman.md', 'caveman-commit.md', 'caveman-review.md', 'caveman-compress.md', 'caveman-stats.md', 'caveman-help.md'];
 const OPENCODE_PLUGIN_REL = './plugins/caveman/plugin.js';
 const OPENCODE_AGENTS_MD_SENTINEL = 'Respond terse like smart caveman';
@@ -699,16 +696,14 @@ function installOpencode(ctx) {
   const dir = opencodeConfigDir();
   const pluginDir   = path.join(dir, 'plugins', 'caveman');
   const commandsDir = path.join(dir, 'commands');
-  const agentsDir   = path.join(dir, 'agents');
   const skillsDir   = path.join(dir, 'skills');
   const opencodeJson = path.join(dir, 'opencode.json');
   const agentsMd     = path.join(dir, 'AGENTS.md');
 
   if (opts.dryRun) {
-    note(`  would mkdir ${pluginDir}/, ${commandsDir}/, ${agentsDir}/, ${skillsDir}/`);
+    note(`  would mkdir ${pluginDir}/, ${commandsDir}/, ${skillsDir}/`);
     note(`  would copy plugin.js + package.json + caveman-config.cjs into ${pluginDir}/`);
     note(`  would copy ${OPENCODE_COMMAND_FILES.length} command files into ${commandsDir}/`);
-    note(`  would copy ${OPENCODE_AGENT_FILES.length} cavecrew agents into ${agentsDir}/`);
     note(`  would copy ${OPENCODE_SKILL_DIRS.length} skill dirs into ${skillsDir}/`);
     note(`  would patch ${opencodeJson} with "plugin" entry${opts.withMcpShrink ? ' + caveman-shrink MCP' : ''}`);
     note(`  would write Tier-3 ruleset to ${agentsMd}`);
@@ -752,23 +747,7 @@ function installOpencode(ctx) {
       process.stdout.write(`  installed: ${dest}\n`);
     }
 
-    // 3. Subagents. Source files target Claude Code's schema (`tools: [...]`
-    //    YAML array); opencode rejects that form and refuses to boot until the
-    //    file is removed. Strip the `tools:` line on copy — opencode falls back
-    //    to its default tool set, and subagent prompts already self-restrict in
-    //    the body. Issue #386.
-    fs.mkdirSync(agentsDir, { recursive: true });
-    const agentSrcDir = path.join(repoRoot, 'agents');
-    for (const f of OPENCODE_AGENT_FILES) {
-      const src = path.join(agentSrcDir, f);
-      const dest = path.join(agentsDir, f);
-      if (!fs.existsSync(src)) continue;
-      if (fs.existsSync(dest) && !opts.force) { note(`  skipped ${dest} (exists; --force to overwrite)`); continue; }
-      fs.writeFileSync(dest, stripOpencodeAgentTools(fs.readFileSync(src, 'utf8')));
-      process.stdout.write(`  installed: ${dest}\n`);
-    }
-
-    // 4. Skills — opencode auto-discovers SKILL.md from ~/.config/opencode/skills/.
+    // 3. Skills — opencode auto-discovers SKILL.md from ~/.config/opencode/skills/.
     fs.mkdirSync(skillsDir, { recursive: true });
     const skillSrcDir = path.join(repoRoot, 'skills');
     for (const name of OPENCODE_SKILL_DIRS) {
@@ -780,7 +759,7 @@ function installOpencode(ctx) {
       process.stdout.write(`  installed: ${dest}/\n`);
     }
 
-    // 5. AGENTS.md — Tier-3 always-on ruleset. Wrapped in begin/end markers so
+    // 4. AGENTS.md — Tier-3 always-on ruleset. Wrapped in begin/end markers so
     //    a later --uninstall can strip our block cleanly even if the user has
     //    authored content above AND below it. Idempotency check uses the begin
     //    marker (the legacy sentinel still matches old installs).
@@ -835,7 +814,7 @@ function installOpencode(ctx) {
       process.stdout.write(`  installed: ${agentsMd}\n`);
     }
 
-    // 6. opencode.json — add plugin entry; optional caveman-shrink MCP.
+    // 5. opencode.json — add plugin entry; optional caveman-shrink MCP.
     let cfg = SETTINGS.readSettings(opencodeJson);
     if (cfg === null) {
       warn(`  ${opencodeJson} unparseable; will not touch it. Edit manually then re-run.`);
@@ -1235,14 +1214,10 @@ function uninstall(ctx) {
     }
     if (!opts.dryRun) { try { fs.rmSync(ocPluginDir, { recursive: true, force: true }); } catch (_) {} }
     note(`  removed ${ocPluginDir}`);
-    // Commands, agents, skills — only files matching our manifest (don't
-    // sweep the parent dirs; user may have other entries there).
+    // Commands, skills — only files matching our manifest (don't sweep the
+    // parent dirs; user may have other entries there).
     for (const f of OPENCODE_COMMAND_FILES) {
       const p = path.join(ocDir, 'commands', f);
-      if (fs.existsSync(p) && !opts.dryRun) { try { fs.unlinkSync(p); } catch (_) {} }
-    }
-    for (const f of OPENCODE_AGENT_FILES) {
-      const p = path.join(ocDir, 'agents', f);
       if (fs.existsSync(p) && !opts.dryRun) { try { fs.unlinkSync(p); } catch (_) {} }
     }
     for (const name of OPENCODE_SKILL_DIRS) {

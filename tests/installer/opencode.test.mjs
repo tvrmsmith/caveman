@@ -52,7 +52,7 @@ function pathWith(prependDir) {
 }
 
 // ── 1. Fresh install populates expected files ────────────────────────────
-test('opencode fresh install drops plugin, commands, agents, skills, AGENTS.md, opencode.json', () => {
+test('opencode fresh install drops plugin, commands, skills, AGENTS.md, opencode.json', () => {
   const xdg = freshTmpDir();
   const shimDir = shimOpencode();
   try {
@@ -72,10 +72,7 @@ test('opencode fresh install drops plugin, commands, agents, skills, AGENTS.md, 
     for (const f of ['caveman.md', 'caveman-commit.md', 'caveman-review.md', 'caveman-compress.md', 'caveman-stats.md', 'caveman-help.md']) {
       assert.ok(fs.existsSync(path.join(ocDir, 'commands', f)), `command ${f} missing`);
     }
-    for (const f of ['cavecrew-investigator.md', 'cavecrew-builder.md', 'cavecrew-reviewer.md']) {
-      assert.ok(fs.existsSync(path.join(ocDir, 'agents', f)), `agent ${f} missing`);
-    }
-    for (const name of ['caveman', 'caveman-commit', 'caveman-review', 'caveman-help', 'caveman-stats', 'caveman-compress', 'cavecrew']) {
+    for (const name of ['caveman', 'caveman-commit', 'caveman-review', 'caveman-help', 'caveman-stats', 'caveman-compress']) {
       assert.ok(fs.existsSync(path.join(ocDir, 'skills', name, 'SKILL.md')), `skill ${name}/SKILL.md missing`);
     }
     assert.ok(fs.existsSync(path.join(ocDir, 'AGENTS.md')), 'AGENTS.md missing');
@@ -218,7 +215,7 @@ test('opencode install tolerates JSONC opencode.json (comments + trailing commas
 });
 
 // ── 4. Uninstall removes opencode artifacts and prunes config ────────────
-test('opencode uninstall removes plugin dir, command/agent/skill files, prunes opencode.json', () => {
+test('opencode uninstall removes plugin dir, command/skill files, prunes opencode.json', () => {
   const xdg = freshTmpDir();
   const shimDir = shimOpencode();
   try {
@@ -232,7 +229,6 @@ test('opencode uninstall removes plugin dir, command/agent/skill files, prunes o
     const ocDir = path.join(xdg, 'opencode');
     assert.equal(fs.existsSync(path.join(ocDir, 'plugins', 'caveman')), false, 'plugin dir survived');
     assert.equal(fs.existsSync(path.join(ocDir, 'commands', 'caveman.md')), false, 'caveman.md command survived');
-    assert.equal(fs.existsSync(path.join(ocDir, 'agents', 'cavecrew-builder.md')), false, 'cavecrew agent survived');
     assert.equal(fs.existsSync(path.join(ocDir, 'skills', 'caveman')), false, 'caveman skill dir survived');
     assert.equal(fs.existsSync(path.join(ocDir, 'AGENTS.md')), false, 'AGENTS.md (we wrote it) survived');
 

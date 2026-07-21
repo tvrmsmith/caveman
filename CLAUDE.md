@@ -47,11 +47,7 @@ caveman/
 │   ├── caveman-review/{SKILL.md, README.md}
 │   ├── caveman-help/{SKILL.md, README.md}
 │   ├── caveman-stats/{SKILL.md, README.md}
-│   ├── caveman-compress/{SKILL.md, README.md, scripts/}
-│   └── cavecrew/{SKILL.md, README.md}
-│
-├── agents/                      # cavecrew subagents (single source — kept at root for plugin auto-discovery)
-├── commands/                    # Codex/Gemini TOML command stubs (root for plugin auto-discovery)
+│   └── caveman-compress/{SKILL.md, README.md, scripts/}
 │
 ├── src/                         # Internal source — not auto-discovered by plugin
 │   ├── hooks/                   # Claude Code hooks (installer reads here)
@@ -61,8 +57,7 @@ caveman/
 │
 ├── .claude-plugin/              # Claude Code plugin manifest (REQUIRED at root)
 ├── plugins/caveman/             # Claude Code plugin distribution (CI-mirrored)
-│   ├── skills/                  # ← from skills/
-│   └── agents/                  # ← from agents/
+│   └── skills/                  # ← from skills/
 │
 ├── dist/                        # Build artifacts (gitignored)
 │   └── caveman.skill            # ZIP of skills/caveman/, rebuilt by CI
@@ -90,10 +85,6 @@ caveman/
 | `skills/caveman-review/SKILL.md` | Caveman code review behavior. Fully independent skill. |
 | `skills/caveman-help/SKILL.md` | Quick-reference card. One-shot display, not a persistent mode. |
 | `skills/caveman-compress/SKILL.md` | Compress sub-skill behavior. |
-| `skills/cavecrew/SKILL.md` | Cavecrew decision guide — when to delegate to caveman subagents vs vanilla. Edit only here. |
-| `agents/cavecrew-investigator.md` | Read-only locator subagent (haiku). Output contract: `path:line — symbol — note`. |
-| `agents/cavecrew-builder.md` | Surgical 1-2 file editor subagent. Refuses 3+ file scope. |
-| `agents/cavecrew-reviewer.md` | Diff/file reviewer subagent (haiku). One-line findings with severity emoji. |
 | `src/plugins/opencode/plugin.js` | opencode native plugin. ESM Bun module — `session.created` writes flag, `tui.prompt.append` parses slash/natural-language activation and appends per-prompt reinforcement. Reuses `caveman-config.js` via `createRequire`. |
 | `src/plugins/opencode/commands/*.md` | Six opencode slash-command prompt templates (`/caveman`, `/caveman-{commit,review,compress,stats,help}`). |
 
@@ -101,7 +92,7 @@ caveman/
 
 We removed the agent-specific dotdir mirrors at the repo root (`.cursor/`, `.windsurf/`, `.clinerules/`, `.github/copilot-instructions.md`, root `caveman/SKILL.md`). They were never read by the installer — only used to self-apply caveman to this repo when a maintainer opened it in Cursor/Windsurf/Cline. Devs who want caveman in their editor while editing this repo should run `npx caveman --with-init` once (writes per-repo rule files from `src/rules/caveman-activate.md` via `src/tools/caveman-init.js`). For per-user installs through the upstream skills CLI, `npx caveman --only <agent>` runs `npx skills add ... -a <profile>`.
 
-A handful of dotdir leftovers (`.junie/`, `.kiro/`, `.roo/`, `.agents/`) still hold a stale `cavecrew/SKILL.md` mirror from before the cleanup. They aren't read by anything in the current install path; remove on sight, no migration needed.
+A handful of dotdir leftovers (`.junie/`, `.kiro/`, `.roo/`, `.agents/`) still hold stale skill mirrors from before the cleanup. They aren't read by anything in the current install path; remove on sight, no migration needed.
 
 What's left is the Claude Code plugin distribution (required by the plugin loader) and the release ZIP.
 
@@ -109,8 +100,6 @@ What's left is the Claude Code plugin distribution (required by the plugin loade
 |------|-------------|
 | `plugins/caveman/skills/caveman/SKILL.md` | `skills/caveman/SKILL.md` |
 | `plugins/caveman/skills/caveman-compress/SKILL.md` (+ `scripts/`) | `skills/caveman-compress/SKILL.md` (+ `scripts/`) |
-| `plugins/caveman/skills/cavecrew/SKILL.md` | `skills/cavecrew/SKILL.md` |
-| `plugins/caveman/agents/cavecrew-*.md` | `agents/cavecrew-*.md` |
 | `dist/caveman.skill` | ZIP of `skills/caveman/` directory (gitignored; rebuilt by CI on release) |
 
 Skills not in this table (`caveman-commit`, `caveman-review`, `caveman-help`, `caveman-stats`) are not mirrored into the Claude Code plugin distribution by CI. They reach Claude Code through the standalone hook + skill install path, and reach other agents via `npx skills add`. A `plugins/caveman/skills/caveman-stats/` directory is currently checked in as a hand-committed copy; the sync workflow does not touch it, so don't rely on edits there to propagate.
@@ -119,14 +108,13 @@ Skills not in this table (`caveman-commit`, `caveman-review`, `caveman-help`, `c
 
 ## CI sync workflow
 
-`.github/workflows/sync-skill.yml` triggers on main push when `skills/**/SKILL.md` or `agents/cavecrew-*.md` changes.
+`.github/workflows/sync-skill.yml` triggers on main push when `skills/**/SKILL.md` changes.
 
 What it does:
-1. Copies `skills/caveman/SKILL.md` and `skills/cavecrew/SKILL.md` into their `plugins/caveman/skills/<name>/` mirrors so the Claude Code plugin loader sees the latest behavior.
+1. Copies `skills/caveman/SKILL.md` into its `plugins/caveman/skills/caveman/` mirror so the Claude Code plugin loader sees the latest behavior.
 2. Copies `skills/caveman-compress/SKILL.md` and its `scripts/` into `plugins/caveman/skills/caveman-compress/`.
-3. Copies `agents/cavecrew-*.md` into `plugins/caveman/agents/`.
-4. Rebuilds `dist/caveman.skill` (ZIP of `skills/caveman/`) for the release artifact.
-5. Commits and pushes with `[skip ci]` to avoid loops.
+3. Rebuilds `dist/caveman.skill` (ZIP of `skills/caveman/`) for the release artifact.
+4. Commits and pushes with `[skip ci]` to avoid loops.
 
 CI bot commits as `github-actions[bot]`. After PR merge, wait for workflow before declaring release complete.
 

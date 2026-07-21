@@ -27,7 +27,6 @@
     "agents/",
     "skills/",
     "plugins/",
-    "commands/",
     "dist/caveman.skill",
     "README.md",
     "LICENSE"
