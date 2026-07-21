@@ -374,7 +374,6 @@ function detectRepoRoot() {
   const here = path.dirname(__filename);
   const root = path.resolve(here, '..');
   if (fs.existsSync(path.join(root, 'src', 'hooks')) &&
-      fs.existsSync(path.join(root, 'agents')) &&
       fs.existsSync(path.join(root, 'skills'))) {
     return root;
   }
